@@ -4,7 +4,6 @@ import {
   type CheckInRecord,
   getStageName,
   getRecentDays,
-  getCurrentCultivationDate,
 } from '@/utils/cultivation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -300,23 +299,27 @@ function ReplayModal({ event, onClose }: ReplayModalProps) {
               <span className="text-xs text-zinc-500">修为变化</span>
               <span
                 className={`text-sm font-medium ${
-                  event.expDelta >= 0 ? 'text-emerald-400' : 'text-red-400'
+                  (event.sourceExpDelta ?? event.expDelta) >= 0 ? 'text-emerald-400' : 'text-red-400'
                 }`}
               >
-                {event.expDelta >= 0 ? '+' : ''}
-                {event.expDelta}
+                {(event.sourceExpDelta ?? event.expDelta) >= 0 ? '+' : ''}
+                {event.sourceExpDelta ?? event.expDelta}
               </span>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-zinc-700/30 bg-zinc-800/30 px-3 py-2">
               <span className="text-xs text-zinc-500">境界变化</span>
-              <span
-                className={`text-sm font-medium ${
-                  event.stageDelta >= 0 ? 'text-amber-400' : 'text-red-400'
-                }`}
-              >
-                {event.stageDelta >= 0 ? '↑ ' : '↓ '}
-                {Math.abs(event.stageDelta)} 层
-              </span>
+              {fromStageName === toStageName ? (
+                <span className="text-sm font-medium text-zinc-500">未变</span>
+              ) : (
+                <span
+                  className={`text-sm font-medium ${
+                    event.stageDelta >= 0 ? 'text-amber-400' : 'text-red-400'
+                  }`}
+                >
+                  {event.stageDelta >= 0 ? '↑ ' : '↓ '}
+                  {Math.abs(event.stageDelta)} 层
+                </span>
+              )}
             </div>
             <div className="flex items-center justify-between rounded-lg border border-zinc-700/30 bg-zinc-800/30 px-3 py-2">
               <span className="text-xs text-zinc-500">触发来源</span>
@@ -418,11 +421,9 @@ function ExpChart({ records }: { records: CheckInRecord[] }) {
 }
 
 export default function History() {
-  const { events, getRecentRecords, config, checkInRecords } = useStore()
+  const { events, config, checkInRecords } = useStore()
   const [replayEvent, setReplayEvent] = useState<StatusEvent | null>(null)
 
-  const recentRecords = getRecentRecords(30)
-  const today = getCurrentCultivationDate(config.dayBoundaryHour)
   const last30Days = getRecentDays(30, config)
   const chartRecords = last30Days.map(
     (d) => checkInRecords[d] || { date: d, checkedIn: false, isRetro: false, expGained: 0, multiplier: 0, inQiDeviation: false }
@@ -432,7 +433,6 @@ export default function History() {
 
   const totalExp = events.reduce((sum, e) => sum + e.expDelta, 0)
   const breakthroughs = events.filter((e) => e.type === 'breakthrough').length
-  const falls = events.filter((e) => e.type === 'fall').length
   const qiDeviations = events.filter((e) => e.type === 'qi_deviation_start').length
 
   return (

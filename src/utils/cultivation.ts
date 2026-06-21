@@ -43,6 +43,7 @@ export interface StatusEvent {
   fromStageName?: string
   toStageName?: string
   source?: EventSource
+  sourceExpDelta?: number
 }
 
 export interface CheckInRecord {
@@ -302,7 +303,8 @@ export function performCheckIn(
     }
   }
 
-  let { stageIndex, expInStage } = state
+  let { stageIndex } = state
+  const { expInStage } = state
   let newExpInStage = expInStage + expGained
   let stageChanged = false
   const source: EventSource = isRetro ? 'retro_check_in' : 'check_in'
@@ -324,6 +326,7 @@ export function performCheckIn(
       fromStageName,
       toStageName,
       source,
+      sourceExpDelta: expGained,
     })
   }
 
@@ -357,14 +360,18 @@ export function applyBreakPenalty(state: CultivatorState): BreakPenaltyResult {
   let newStageIndex = Math.max(0, state.stageIndex - 1)
   const newExpInStage = 0
   const toStageName = getStageName(newStageIndex)
+  const actualStageDelta = newStageIndex - state.stageIndex
 
   events.push({
     id: generateId(),
     timestamp: new Date().toISOString(),
     type: 'fall',
-    description: `断签！境界跌落至${toStageName}`,
+    description:
+      actualStageDelta < 0
+        ? `断签！境界跌落至${toStageName}`
+        : `断签！已至最低境界，修为清零`,
     expDelta: -state.expInStage,
-    stageDelta: -1,
+    stageDelta: actualStageDelta,
     stageName: toStageName,
     fromStageName,
     toStageName,
